@@ -1,0 +1,188 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>網易雲播客收藏助手</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;background:#f5f6fa;color:#242631;
+  font-family:Arial,"Microsoft JhengHei",sans-serif
+}
+header{
+  background:#d93645;color:white;padding:25px 18px;
+  text-align:center
+}
+header h1{margin:0 0 8px;font-size:25px}
+main{max-width:720px;margin:25px auto;padding:0 16px}
+.card{
+  background:white;border-radius:16px;padding:20px;
+  margin-bottom:18px;box-shadow:0 3px 15px #0000000a
+}
+h2{font-size:19px;margin:0 0 16px}
+input{
+  width:100%;padding:13px;border:1px solid #ddd;
+  border-radius:9px;font-size:15px;margin-bottom:12px
+}
+button{
+  border:0;border-radius:9px;padding:12px 18px;
+  background:#d93645;color:white;font-size:15px;
+  cursor:pointer
+}
+button:hover{opacity:.85}
+.secondary{background:#777}
+.delete{background:#eee;color:#b22;padding:8px 12px}
+.item{
+  border-bottom:1px solid #eee;padding:14px 0;
+  display:flex;align-items:center;justify-content:space-between;
+  gap:10px
+}
+.item a{color:#d93645;text-decoration:none;word-break:break-all}
+.info{font-size:13px;color:#888;margin-top:5px}
+.empty{text-align:center;color:#999;padding:25px}
+.status{font-size:13px;color:#777;line-height:1.8}
+footer{text-align:center;color:#aaa;padding:25px;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎧 播客收藏助手</h1>
+  <div>管理你的網易雲播客單集</div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>＋ 新增播客單集</h2>
+    <input id="url" type="url"
+      placeholder="貼上網易雲播客單集網址">
+    <input id="name" type="text"
+      placeholder="單集名稱（可自行填寫）">
+    <button onclick="addEpisode()">加入收藏</button>
+  </section>
+
+  <section class="card">
+    <h2>我的收藏 <span id="count">0</span> 集</h2>
+    <div id="list"></div>
+  </section>
+
+  <section class="card">
+    <h2>帳號同步</h2>
+    <div class="status">
+      網頁收藏：<span style="color:green">已啟用本機保存</span><br>
+      網易雲帳號同步：尚未連接<br>
+      提示：目前不會自動修改網易雲帳號的收藏。
+    </div>
+  </section>
+</main>
+
+<footer>網易雲播客收藏助手 · 簡易版</footer>
+
+<script>
+const KEY = "netease_podcast_favorites_v1";
+
+function getData(){
+  try {
+    return JSON.parse(localStorage.getItem(KEY) || "[]");
+  } catch {
+    return [];
+  }
+}
+
+function saveData(data){
+  localStorage.setItem(KEY,JSON.stringify(data));
+}
+
+function addEpisode(){
+  const url=document.getElementById("url").value.trim();
+  const name=document.getElementById("name").value.trim();
+
+  if(!url){
+    alert("請先貼上播客網址");
+    return;
+  }
+
+  try {
+    const parsed=new URL(url);
+    if(!["http:","https:"].includes(parsed.protocol)){
+      throw new Error("invalid protocol");
+    }
+  } catch {
+    alert("請輸入有效的網址");
+    return;
+  }
+
+  const data=getData();
+  if(data.some(x=>x.url===url)){
+    alert("這個單集已經收藏過了！");
+    return;
+  }
+
+  data.unshift({
+    id:Date.now().toString(),
+    name:name || "未命名單集",
+    url:url,
+    date:new Date().toLocaleDateString("zh-TW")
+  });
+
+  saveData(data);
+  document.getElementById("url").value="";
+  document.getElementById("name").value="";
+  render();
+  alert("已加入收藏清單！");
+}
+
+function removeEpisode(id){
+  if(!confirm("確定刪除這筆收藏紀錄嗎？"))return;
+  saveData(getData().filter(x=>x.id!==id));
+  render();
+}
+
+function render(){
+  const data=getData();
+  document.getElementById("count").textContent=data.length;
+  const list=document.getElementById("list");
+
+  if(data.length===0){
+    list.innerHTML='<div class="empty">🎧 還沒有收藏的單集</div>';
+    return;
+  }
+
+  list.replaceChildren();
+  data.forEach(item=>{
+    const row=document.createElement("div");
+    row.className="item";
+
+    const details=document.createElement("div");
+    details.style.minWidth="0";
+
+    const title=document.createElement("strong");
+    title.textContent=item.name;
+
+    const link=document.createElement("a");
+    link.href=item.url;
+    link.target="_blank";
+    link.rel="noopener noreferrer";
+    link.textContent="開啟單集 ↗";
+
+    const info=document.createElement("div");
+    info.className="info";
+    info.textContent="收藏日期："+item.date;
+
+    details.append(title,document.createElement("br"),link,info);
+
+    const btn=document.createElement("button");
+    btn.className="delete";
+    btn.textContent="刪除";
+    btn.onclick=()=>removeEpisode(item.id);
+
+    row.append(details,btn);
+    list.append(row);
+  });
+}
+
+render();
+</script>
+</body>
+</html>
